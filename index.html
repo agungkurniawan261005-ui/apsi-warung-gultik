@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#14532D">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Warung Gultik">
+    <title>Sistem Pencatatan Warung Gultik Nusantara</title>
+
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+
+    <!-- Google Fonts: Plus Jakarta Sans & IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5.3 & Bootstrap Icons via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- CSS Kustom -->
+    <link href="./css/warung.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Top Bar Sticky -->
+    <header class="warung-topbar">
+        <div class="container container-warung h-100 px-3 px-sm-4 d-flex align-items-center justify-content-between gap-4">
+            <a href="#jualan" class="warung-brand d-inline-flex align-items-center gap-2" data-nav-tab="jualan">
+                <i class="bi bi-shop fs-5" aria-hidden="true"></i>
+                <span>Warung Gultik Nusantara</span>
+            </a>
+
+            <nav aria-label="Navigasi Utama Desktop" class="d-none d-lg-flex align-items-center gap-4">
+                <a href="#jualan" class="warung-desktop-link is-active" data-nav-tab="jualan" aria-current="page">
+                    Catat Penjualan
+                </a>
+                <a href="#kas" class="warung-desktop-link" data-nav-tab="kas">
+                    Pemasukan &amp; Keluar
+                </a>
+                <a href="#rekap" class="warung-desktop-link" data-nav-tab="rekap">
+                    Rekap &amp; Keuangan
+                </a>
+                <a href="#riwayat" class="warung-desktop-link" data-nav-tab="riwayat">
+                    Riwayat Penjualan
+                </a>
+            </nav>
+
+            <div class="d-none d-lg-flex align-items-center">
+                <a href="#rekap" class="btn-rekap-topbar" data-nav-tab="rekap">
+                    Rekap Hari Ini
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main id="utama" class="container container-warung px-3 px-sm-4 pt-3 pt-sm-4">
+        <div class="mb-3 mb-sm-4 d-flex flex-wrap align-items-end justify-content-between gap-2">
+            <div>
+                <h1 class="h4 h3-sm fw-bold mb-1" style="font-weight: 800;">
+                    Sistem Pencatatan Penjualan dan Keuangan Warung Gultik Nusantara
+                </h1>
+                <p class="mb-0 fw-medium" style="color: var(--warung-muted); font-size: 0.95rem;">
+                    Hari ini: <span id="label-tanggal-hari-ini">-</span> &middot; Tombol besar &amp; mudah dibaca
+                </p>
+            </div>
+            <span id="status-koneksi-badge" class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: var(--warung-green-soft); color: var(--warung-green); border: 1px solid var(--warung-green-border);">
+                <i class="bi bi-wifi me-1" aria-hidden="true"></i> Siap Offline
+            </span>
+        </div>
+
+        <!-- Notifikasi Sukses & Validasi Error (Selalu Terlihat di Atas Layar) -->
+        <div id="notifikasi-global" class="d-none mb-3"></div>
+
+        <div class="row g-4 align-items-start">
+            <!-- Kolom Kiri: 4 Halaman SPA -->
+            <div class="col-12 col-lg-7 col-xl-8">
+                <!-- MENU 1: CATAT PENJUALAN (AD-01 & AD-02) -->
+                <section id="tab-jualan" aria-labelledby="judul-catat-penjualan" class="warung-panel p-3 p-sm-4">
+                    <div class="warung-panel-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div>
+                            <h2 id="judul-catat-penjualan" class="h4 fw-bold mb-1" style="font-weight: 800;">
+                                Catat Penjualan
+                            </h2>
+                            <p class="mb-0" style="color: var(--warung-muted); font-size: 1rem;">
+                                Ketuk jumlah porsi lalu pilih cara bayar.
+                            </p>
+                        </div>
+
+                        <button type="button" class="btn-harga-toggle" id="btn-toggle-harga" aria-expanded="false">
+                            <i class="bi bi-sliders" style="color: var(--warung-green);" aria-hidden="true"></i>
+                            <span id="label-harga-header">Harga: Rp 15.000/porsi</span>
+                        </button>
+                    </div>
+
+                    <form id="form-penjualan" novalidate>
+                        <!-- Pengaturan Harga Satuan per Porsi (Collapsible) -->
+                        <div id="panel-harga" class="mt-3 p-3 p-sm-4 rounded-4 d-none" style="background-color: var(--warung-cream); border: 1px solid var(--warung-border);" aria-label="Pengaturan harga per porsi">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                <h3 class="h5 fw-bold mb-0">Atur Harga Satuan per Porsi</h3>
+                                <button type="button" id="btn-tutup-harga" class="btn btn-link fw-bold text-decoration-none p-2" style="color: var(--warung-muted);">
+                                    Tutup
+                                </button>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn w-100 fw-bold font-mono-num border-2" style="min-height: 50px; border-radius: 0.75rem;" data-harga-preset="12000">Rp 12.000</button>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn w-100 fw-bold font-mono-num border-2" style="min-height: 50px; border-radius: 0.75rem;" data-harga-preset="15000">Rp 15.000</button>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn w-100 fw-bold font-mono-num border-2" style="min-height: 50px; border-radius: 0.75rem;" data-harga-preset="18000">Rp 18.000</button>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn w-100 fw-bold font-mono-num border-2" style="min-height: 50px; border-radius: 0.75rem;" data-harga-preset="20000">Rp 20.000</button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-column flex-sm-row gap-2">
+                                <label for="input-harga-manual" class="visually-hidden">Harga per porsi dalam Rupiah</label>
+                                <input type="number" id="input-harga-manual" inputmode="numeric" min="500" step="500" value="15000" placeholder="Contoh: 15000" class="form-control warung-input-lg font-mono-num fw-bold fs-5 flex-fill">
+                                <button type="button" id="btn-simpan-harga" class="btn fw-bold text-white px-4" style="min-height: 52px; border-radius: 0.75rem; background-color: var(--warung-text);">
+                                    Simpan Harga
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bagian 1: Pilih Jumlah Porsi -->
+                        <div class="mt-4">
+                            <div class="h5 fw-bold mb-2">1. Pilih Jumlah Porsi</div>
+
+                            <div class="porsi-grid">
+                                <button type="button" class="btn-porsi-preset" data-porsi-preset="1" aria-pressed="false" aria-label="Pilih 1 porsi">
+                                    <span class="porsi-angka font-mono-num">1</span>
+                                    <span class="porsi-label">Porsi</span>
+                                </button>
+                                <button type="button" class="btn-porsi-preset" data-porsi-preset="2" aria-pressed="false" aria-label="Pilih 2 porsi">
+                                    <span class="porsi-angka font-mono-num">2</span>
+                                    <span class="porsi-label">Porsi</span>
+                                </button>
+                                <button type="button" class="btn-porsi-preset" data-porsi-preset="3" aria-pressed="false" aria-label="Pilih 3 porsi">
+                                    <span class="porsi-angka font-mono-num">3</span>
+                                    <span class="porsi-label">Porsi</span>
+                                </button>
+                                <button type="button" class="btn-porsi-preset" data-porsi-preset="4" aria-pressed="false" aria-label="Pilih 4 porsi">
+                                    <span class="porsi-angka font-mono-num">4</span>
+                                    <span class="porsi-label">Porsi</span>
+                                </button>
+                                <button type="button" class="btn-porsi-preset" data-porsi-preset="5" aria-pressed="false" aria-label="Pilih 5 porsi">
+                                    <span class="porsi-angka font-mono-num">5</span>
+                                    <span class="porsi-label">Porsi</span>
+                                </button>
+                            </div>
+
+                            <div class="mt-3 p-2 p-sm-3 warung-cream-box d-flex align-items-center justify-content-between gap-2">
+                                <button type="button" id="btn-porsi-kurang" class="btn-stepper-minus" aria-label="Kurangi jumlah porsi">
+                                    <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                                </button>
+
+                                <div class="text-center px-2">
+                                    <div class="fw-bold" style="font-size: 0.85rem; color: var(--warung-muted);">Jumlah Dipilih</div>
+                                    <div id="tampilan-porsi" class="h3 fw-bold font-mono-num mb-0 mt-1" style="font-weight: 800;">0 Porsi</div>
+                                </div>
+
+                                <button type="button" id="btn-porsi-tambah" class="btn-stepper-plus" aria-label="Tambah jumlah porsi">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bagian 2: Pilih Metode Pembayaran -->
+                        <div class="mt-4">
+                            <div class="h5 fw-bold mb-2">2. Pilih Metode Pembayaran</div>
+
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <input type="radio" id="metode_tunai" name="metode_pembayaran" value="Tunai" class="radio-card-input">
+                                    <label for="metode_tunai" class="radio-metode-card is-tunai w-100">
+                                        <span class="d-inline-flex align-items-center gap-2">
+                                            <i class="bi bi-cash-stack fs-4" aria-hidden="true"></i>
+                                            <span class="fs-4 fw-bold" style="font-weight: 800;">TUNAI</span>
+                                            <i class="bi bi-check-lg fs-5 metode-check" aria-hidden="true"></i>
+                                        </span>
+                                        <span class="metode-sub">Bayar Uang Cash</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-6">
+                                    <input type="radio" id="metode_qris" name="metode_pembayaran" value="QRIS" class="radio-card-input">
+                                    <label for="metode_qris" class="radio-metode-card is-qris w-100">
+                                        <span class="d-inline-flex align-items-center gap-2">
+                                            <i class="bi bi-qr-code fs-4" aria-hidden="true"></i>
+                                            <span class="fs-4 fw-bold" style="font-weight: 800;">QRIS</span>
+                                            <i class="bi bi-check-lg fs-5 metode-check" aria-hidden="true"></i>
+                                        </span>
+                                        <span class="metode-sub">Bayar Scan QRIS</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan Total Harga Penjualan -->
+                        <div class="mt-4 p-3 p-sm-4 warung-cream-box d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div>
+                                <div class="fw-bold" style="color: var(--warung-muted);">Total Harga Penjualan</div>
+                                <div id="rincian-tagihan" class="fw-semibold" style="font-size: 0.95rem; color: var(--warung-muted);">
+                                    0 porsi &times; Rp 15.000
+                                </div>
+                            </div>
+                            <div id="total-tagihan" class="h2 fw-bold font-mono-num mb-0" style="font-weight: 800;">
+                                Rp 0
+                            </div>
+                        </div>
+
+                        <!-- Tombol Simpan Penjualan -->
+                        <div class="mt-3">
+                            <button type="submit" class="btn-simpan-utama">
+                                <i class="bi bi-check-circle fs-4" aria-hidden="true"></i>
+                                <span>Simpan Penjualan</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- MENU 2: CATAT KAS (AD-03) -->
+                <section id="tab-kas" aria-labelledby="judul-catat-kas" class="warung-panel p-3 p-sm-4 d-none">
+                    <div class="warung-panel-header">
+                        <h2 id="judul-catat-kas" class="h4 fw-bold mb-1" style="font-weight: 800;">
+                            Catat Pemasukan Lain &amp; Pengeluaran
+                        </h2>
+                        <p class="mb-0" style="color: var(--warung-muted); font-size: 1rem;">
+                            Catat belanja bahan, gas, atau pemasukan di luar jualan mangkok.
+                        </p>
+                    </div>
+
+                    <form id="form-kas" novalidate>
+                        <!-- Bagian 1: Pilih Jenis Catatan -->
+                        <div class="mt-4">
+                            <div class="h5 fw-bold mb-3">1. Pilih Jenis Catatan</div>
+
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <input type="radio" id="jenis_pengeluaran" name="jenis_kas" value="pengeluaran" class="radio-card-input" checked>
+                                    <label for="jenis_pengeluaran" class="radio-kas-card is-pengeluaran w-100">
+                                        <span class="d-flex align-items-center gap-3">
+                                            <i class="bi bi-arrow-up-circle fs-2 flex-shrink-0" aria-hidden="true"></i>
+                                            <span>
+                                                <span class="d-block fs-5 fw-bold" style="font-weight: 800; line-height: 1.25;">Pengeluaran Operasional</span>
+                                                <span class="d-block kas-sub mt-1">Beli bahan, gas, bumbu, plastik</span>
+                                            </span>
+                                        </span>
+                                        <i class="bi bi-check-lg fs-4 flex-shrink-0 kas-check" aria-hidden="true"></i>
+                                    </label>
+                                </div>
+
+                                <div class="col-12 col-sm-6">
+                                    <input type="radio" id="jenis_pemasukan" name="jenis_kas" value="pemasukan" class="radio-card-input">
+                                    <label for="jenis_pemasukan" class="radio-kas-card is-pemasukan w-100">
+                                        <span class="d-flex align-items-center gap-3">
+                                            <i class="bi bi-arrow-down-circle fs-2 flex-shrink-0" aria-hidden="true"></i>
+                                            <span>
+                                                <span class="d-block fs-5 fw-bold" style="font-weight: 800; line-height: 1.25;">Pemasukan Tambahan (Non-Penjualan)</span>
+                                                <span class="d-block kas-sub mt-1">Titipan minuman atau tambahan modal</span>
+                                            </span>
+                                        </span>
+                                        <i class="bi bi-check-lg fs-4 flex-shrink-0 kas-check" aria-hidden="true"></i>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bagian 2: Pilih atau Isi Nominal -->
+                        <div class="mt-4 pt-2">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                <label for="input-nominal-kas" class="h5 fw-bold mb-0">2. Pilih atau Isi Nominal</label>
+                                <button type="button" id="btn-nominal-reset" class="btn btn-link fw-bold text-decoration-none px-3 py-2 d-none" style="color: var(--warung-muted);">
+                                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
+                                    Kosongkan
+                                </button>
+                            </div>
+
+                            <div class="row g-2 g-sm-3">
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn-nominal-preset font-mono-num w-100" data-nominal-set="10000">Rp 10.000</button>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn-nominal-preset font-mono-num w-100" data-nominal-set="20000">Rp 20.000</button>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn-nominal-preset font-mono-num w-100" data-nominal-set="50000">Rp 50.000</button>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <button type="button" class="btn-nominal-preset font-mono-num w-100" data-nominal-set="100000">Rp 100.000</button>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 position-relative">
+                                <span aria-hidden="true" class="position-absolute top-50 translate-middle-y fw-bold fs-4" style="left: 1rem; color: var(--warung-muted);">Rp</span>
+                                <input type="number" id="input-nominal-kas" inputmode="numeric" min="0" step="1000" placeholder="Ketik nominal jika berbeda, misal 35000" class="form-control warung-input-lg font-mono-num fw-bold fs-4" style="padding-left: 3.35rem; min-height: 60px;">
+                            </div>
+                        </div>
+
+                        <!-- Bagian 3: Keterangan Singkat (Opsional) -->
+                        <div class="mt-4 pt-2">
+                            <label for="input-keterangan-kas" class="h5 fw-bold d-block mb-3">3. Keterangan Singkat (Opsional)</label>
+
+                            <div id="chips-pengeluaran" class="d-flex flex-wrap gap-2 mb-3">
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Beli daging & jeroan">Beli daging &amp; jeroan</button>
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Gas elpiji 3 kg">Gas elpiji 3 kg</button>
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Beras & santan">Beras &amp; santan</button>
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Bumbu & kerupuk">Bumbu &amp; kerupuk</button>
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Plastik & kemasan">Plastik &amp; kemasan</button>
+                            </div>
+
+                            <div id="chips-pemasukan" class="d-flex flex-wrap gap-2 mb-3 d-none">
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Uang kembalian / modal">Uang kembalian / modal</button>
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Titipan minuman">Titipan minuman</button>
+                                <button type="button" class="btn-chip-ket" data-keterangan-preset="Pesanan tambahan">Pesanan tambahan</button>
+                            </div>
+
+                            <input type="text" id="input-keterangan-kas" maxlength="255" placeholder="Atau tulis catatan singkat di sini (boleh dikosongkan)" class="form-control warung-input-lg">
+                        </div>
+
+                        <!-- Tombol Simpan Kas -->
+                        <div class="mt-4">
+                            <button type="submit" id="btn-kas-submit" class="btn-simpan-utama is-pengeluaran">
+                                <i class="bi bi-check-circle fs-3" aria-hidden="true"></i>
+                                <span id="label-kas-submit">Simpan Pengeluaran</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- MENU 3: REKAP & LAPORAN KEUANGAN (AD-04 & AD-05) -->
+                <section id="tab-rekap" aria-label="Rekap dan Keuangan" class="d-none">
+                    <div id="konten-rekap" class="d-flex flex-column gap-4"></div>
+
+                    <!-- Panel Utilitas Pengaturan & Data Demo -->
+                    <section aria-label="Utilitas Data dan Backup" class="warung-panel p-4 mt-4">
+                        <div class="warung-panel-header">
+                            <h2 class="h5 fw-bold mb-1" style="font-weight: 800;">
+                                <i class="bi bi-gear-fill me-2" style="color: var(--warung-green);" aria-hidden="true"></i>
+                                Pengaturan &amp; Cadangan Data
+                            </h2>
+                            <p class="mb-0 small" style="color: var(--warung-muted);">
+                                Muat data demo untuk mencoba laporan, ekspor cadangan JSON, atau reset data di HP ini.
+                            </p>
+                        </div>
+                        <div class="mt-3 row g-2">
+                            <div class="col-12 col-sm-4">
+                                <button type="button" class="btn btn-demo-isi w-100 d-flex align-items-center justify-content-center gap-2" data-aksi-demo>
+                                    <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>
+                                    <span>Muat Data Demo</span>
+                                </button>
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <button type="button" class="btn btn-demo-isi w-100 d-flex align-items-center justify-content-center gap-2" data-aksi-backup>
+                                    <i class="bi bi-download" aria-hidden="true"></i>
+                                    <span>Ekspor Backup</span>
+                                </button>
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <button type="button" class="btn btn-demo-reset w-100 d-flex align-items-center justify-content-center gap-2" data-aksi-reset>
+                                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                    <span>Reset Semua Data</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- MENU 4: RIWAYAT PENJUALAN (AD-06) -->
+                <section id="tab-riwayat" aria-labelledby="judul-riwayat-penjualan" class="warung-panel p-4 d-none">
+                    <div id="konten-riwayat"></div>
+                </section>
+            </div>
+
+            <!-- Kolom Kanan: Sidebar Ringkasan Hari Ini & Penyimpanan Data -->
+            <div class="col-12 col-lg-5 col-xl-4">
+                <aside aria-label="Ringkasan Hari Ini dan Pengelolaan Data" class="d-flex flex-column gap-3">
+                    <div class="warung-panel p-4">
+                        <div class="d-flex align-items-center justify-content-between gap-2 pb-3 border-bottom" style="border-color: var(--warung-border-soft) !important;">
+                            <h2 class="h5 fw-bold mb-0" style="font-weight: 800;">Ringkasan Hari Ini</h2>
+                            <a href="#rekap" class="text-decoration-none fw-bold px-2 py-1 rounded-3" style="color: var(--warung-green);" data-nav-tab="rekap">
+                                Lihat Detail
+                            </a>
+                        </div>
+
+                        <div class="mt-3 d-flex flex-column gap-3">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="fw-semibold" style="color: var(--warung-muted);">Porsi Terjual</span>
+                                <span id="side-porsi-hari-ini" class="fs-4 fw-bold font-mono-num">0 Porsi</span>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="fw-semibold" style="color: var(--warung-muted);">Pendapatan Jualan</span>
+                                <span id="side-omzet-hari-ini" class="fs-5 fw-bold font-mono-num" style="color: var(--warung-green);">Rp 0</span>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between gap-2" style="font-size: 0.95rem;">
+                                <span class="fw-medium" style="color: var(--warung-muted);">Tunai / QRIS</span>
+                                <span id="side-tunai-qris" class="fw-bold font-mono-num">Rp 0 / Rp 0</span>
+                            </div>
+
+                            <div class="pt-3 border-top d-flex align-items-center justify-content-between gap-2" style="border-color: var(--warung-border-soft) !important;">
+                                <span class="fw-bold">Saldo Bersih Hari Ini</span>
+                                <span id="side-saldo-hari-ini" class="fs-4 fw-bold font-mono-num" style="color: var(--warung-green);">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="warung-panel p-4">
+                        <div class="d-flex align-items-center gap-2 pb-3 border-bottom" style="border-color: var(--warung-border-soft) !important;">
+                            <i class="bi bi-database fs-5" aria-hidden="true"></i>
+                            <h2 class="h5 fw-bold mb-0" style="font-weight: 800;">Penyimpanan Data</h2>
+                        </div>
+
+                        <div class="mt-3 d-flex flex-column gap-1" style="color: var(--warung-muted);">
+                            <div class="d-flex justify-content-between">
+                                <span>Data Penjualan (D1)</span>
+                                <span id="side-count-penjualan" class="fw-bold font-mono-num text-dark">0 catatan</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Data Pemasukan (D2)</span>
+                                <span id="side-count-pemasukan" class="fw-bold font-mono-num text-dark">0 catatan</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Data Pengeluaran (D3)</span>
+                                <span id="side-count-pengeluaran" class="fw-bold font-mono-num text-dark">0 catatan</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-grid gap-2">
+                            <button type="button" class="btn btn-demo-isi w-100 d-flex align-items-center justify-content-center gap-2" data-aksi-demo>
+                                <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>
+                                <span>Muat Data Demo</span>
+                            </button>
+
+                            <button type="button" class="btn btn-demo-reset w-100 d-flex align-items-center justify-content-center gap-2" data-aksi-reset>
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                <span>Reset Semua Data</span>
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigasi Bawah Mobile (4 Menu: Jualan, Catat Kas, Rekap, Riwayat) -->
+    <nav aria-label="Navigasi Bawah Mobile" class="d-lg-none warung-bottom-nav">
+        <div class="warung-bottom-grid">
+            <a href="#jualan" class="warung-bottom-link is-active" data-nav-tab="jualan" aria-current="page">
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                <span>Jualan</span>
+            </a>
+
+            <a href="#kas" class="warung-bottom-link" data-nav-tab="kas">
+                <i class="bi bi-wallet2" aria-hidden="true"></i>
+                <span>Catat Kas</span>
+            </a>
+
+            <a href="#rekap" class="warung-bottom-link" data-nav-tab="rekap">
+                <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                <span>Rekap</span>
+            </a>
+
+            <a href="#riwayat" class="warung-bottom-link" data-nav-tab="riwayat">
+                <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                <span>Riwayat</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- MODAL BOOTSTRAP 5: Edit Catatan Penjualan -->
+    <div class="modal fade" id="modalEditPenjualan" tabindex="-1" aria-labelledby="modalEditPenjualanLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content rounded-4 border-2" style="border-color: var(--warung-border);">
+                <div class="modal-header" style="background-color: var(--warung-cream);">
+                    <h2 class="modal-title h4 fw-bold" id="modalEditPenjualanLabel" style="font-weight: 800;">
+                        Ubah Catatan Penjualan
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <form id="form-edit-penjualan" novalidate>
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="edit-penjualan-id">
+
+                        <div class="mb-3">
+                            <div class="h5 fw-bold mb-2">Jumlah Porsi</div>
+                            <div class="porsi-grid mb-2">
+                                <button type="button" class="btn-porsi-preset" data-edit-porsi-preset="1"><span class="porsi-angka font-mono-num">1</span><span class="porsi-label">Porsi</span></button>
+                                <button type="button" class="btn-porsi-preset" data-edit-porsi-preset="2"><span class="porsi-angka font-mono-num">2</span><span class="porsi-label">Porsi</span></button>
+                                <button type="button" class="btn-porsi-preset" data-edit-porsi-preset="3"><span class="porsi-angka font-mono-num">3</span><span class="porsi-label">Porsi</span></button>
+                                <button type="button" class="btn-porsi-preset" data-edit-porsi-preset="4"><span class="porsi-angka font-mono-num">4</span><span class="porsi-label">Porsi</span></button>
+                                <button type="button" class="btn-porsi-preset" data-edit-porsi-preset="5"><span class="porsi-angka font-mono-num">5</span><span class="porsi-label">Porsi</span></button>
+                            </div>
+                            <div class="p-2 warung-cream-box d-flex align-items-center justify-content-between gap-2">
+                                <button type="button" id="edit-porsi-kurang" class="btn-stepper-minus" aria-label="Kurangi porsi"><i class="bi bi-dash-lg"></i></button>
+                                <input type="number" id="edit-penjualan-porsi" min="1" class="form-control warung-input-lg text-center fw-bold fs-3 font-mono-num" style="max-width: 140px;">
+                                <button type="button" id="edit-porsi-tambah" class="btn-stepper-plus" aria-label="Tambah porsi"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="edit-penjualan-harga" class="h6 fw-bold">Harga Per Porsi (Rp)</label>
+                                <input type="number" id="edit-penjualan-harga" min="500" step="500" class="form-control warung-input-lg font-mono-num fw-bold">
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="edit-penjualan-waktu" class="h6 fw-bold">Waktu Transaksi</label>
+                                <input type="datetime-local" id="edit-penjualan-waktu" class="form-control warung-input-lg">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="h6 fw-bold mb-2">Metode Pembayaran</div>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <input type="radio" id="edit-metode-tunai" name="edit_metode" value="Tunai" class="radio-card-input">
+                                    <label for="edit-metode-tunai" class="radio-metode-card is-tunai w-100"><span class="fs-5 fw-bold">TUNAI</span></label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" id="edit-metode-qris" name="edit_metode" value="QRIS" class="radio-card-input">
+                                    <label for="edit-metode-qris" class="radio-metode-card is-qris w-100"><span class="fs-5 fw-bold">QRIS</span></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 warung-cream-box d-flex align-items-center justify-content-between">
+                            <span class="fw-bold" style="color: var(--warung-muted);">Total Harga Otomatis</span>
+                            <span id="edit-penjualan-total" class="h3 fw-bold font-mono-num mb-0">Rp 0</span>
+                        </div>
+                        <div id="edit-penjualan-error" class="warung-alert-error mt-3 d-none"></div>
+                    </div>
+                    <div class="modal-footer p-3 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-lg flex-fill fw-bold" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn-simpan-utama flex-fill" style="min-height: 54px; font-size: 1.1rem;">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BOOTSTRAP 5: Edit Catatan Kas (Pemasukan / Pengeluaran) -->
+    <div class="modal fade" id="modalEditKas" tabindex="-1" aria-labelledby="modalEditKasLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content rounded-4 border-2" style="border-color: var(--warung-border);">
+                <div class="modal-header" style="background-color: var(--warung-cream);">
+                    <h2 class="modal-title h4 fw-bold" id="modalEditKasLabel" style="font-weight: 800;">
+                        Ubah Catatan Kas
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <form id="form-edit-kas" novalidate>
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="edit-kas-id">
+                        <input type="hidden" id="edit-kas-jenis">
+
+                        <div class="mb-3">
+                            <label for="edit-kas-kategori" class="h6 fw-bold">Kategori</label>
+                            <select id="edit-kas-kategori" class="form-select warung-input-lg"></select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="edit-kas-nominal" class="h6 fw-bold">Nominal (Rupiah)</label>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6 col-sm-3"><button type="button" class="btn-nominal-preset font-mono-num w-100" style="min-height: 48px; font-size: 1rem;" data-edit-nominal="10000">Rp 10.000</button></div>
+                                <div class="col-6 col-sm-3"><button type="button" class="btn-nominal-preset font-mono-num w-100" style="min-height: 48px; font-size: 1rem;" data-edit-nominal="20000">Rp 20.000</button></div>
+                                <div class="col-6 col-sm-3"><button type="button" class="btn-nominal-preset font-mono-num w-100" style="min-height: 48px; font-size: 1rem;" data-edit-nominal="50000">Rp 50.000</button></div>
+                                <div class="col-6 col-sm-3"><button type="button" class="btn-nominal-preset font-mono-num w-100" style="min-height: 48px; font-size: 1rem;" data-edit-nominal="100000">Rp 100.000</button></div>
+                            </div>
+                            <input type="number" id="edit-kas-nominal" min="1" step="1000" class="form-control warung-input-lg font-mono-num fw-bold fs-4">
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-5">
+                                <label for="edit-kas-tanggal" class="h6 fw-bold">Tanggal</label>
+                                <input type="date" id="edit-kas-tanggal" class="form-control warung-input-lg">
+                            </div>
+                            <div class="col-12 col-sm-7">
+                                <label for="edit-kas-keterangan" class="h6 fw-bold">Keterangan</label>
+                                <input type="text" id="edit-kas-keterangan" maxlength="255" class="form-control warung-input-lg">
+                            </div>
+                        </div>
+                        <div id="edit-kas-error" class="warung-alert-error mt-3 d-none"></div>
+                    </div>
+                    <div class="modal-footer p-3 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-lg flex-fill fw-bold" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" id="btn-simpan-edit-kas" class="btn-simpan-utama flex-fill" style="min-height: 54px; font-size: 1.1rem;">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BOOTSTRAP 5: Konfirmasi Hapus / Reset -->
+    <div class="modal fade" id="modalKonfirmasiHapus" tabindex="-1" aria-labelledby="modalKonfirmasiHapusLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-2 border-danger">
+                <div class="modal-header text-white" style="background-color: var(--warung-red);">
+                    <h2 class="modal-title h4 fw-bold" id="modalKonfirmasiHapusLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                        Konfirmasi Hapus Data
+                    </h2>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="fs-5 mb-2" id="modalKonfirmasiPesan">Apakah Anda yakin ingin menghapus catatan berikut?</p>
+                    <p class="fs-5 fw-bold mb-0" style="color: var(--warung-red-text);" id="modalKonfirmasiDetail"></p>
+                </div>
+                <div class="modal-footer p-3 d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-lg flex-fill fw-bold" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" id="btn-konfirmasi-hapus-ya" class="btn btn-lg flex-fill fw-bold text-white" style="background-color: var(--warung-red);">
+                        <i class="bi bi-trash-fill me-1" aria-hidden="true"></i>
+                        Ya, Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="./js/app.js"></script>
+</body>
+</html>

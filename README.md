@@ -1,129 +1,68 @@
 # Sistem Pencatatan Penjualan dan Keuangan Warung Gultik Nusantara
 
-Aplikasi web pencatatan transaksi penjualan, metode pembayaran (Tunai & QRIS), serta arus kas (pemasukan dan pengeluaran) yang dirancang khusus dengan antarmuka sederhana dan minim pengetikan untuk pemilik Warung Gultik Nusantara (Pak Yusda)[cite: 6].
+Aplikasi web statis **PWA Offline-First** (HTML5, Bootstrap 5 CDN, CSS kustom, Vanilla JavaScript, dan `localStorage`) untuk pencatatan transaksi penjualan, metode pembayaran (Tunai & QRIS), serta arus kas (pemasukan non-penjualan dan pengeluaran) yang dirancang khusus dengan antarmuka ramah lansia dan minim pengetikan untuk pemilik Warung Gultik Nusantara (Pak Yusda).
 
-**Mata Kuliah:** Analisis Perancangan Sistem Informasi (APSI) — Kelompok 1 (STT Terpadu Nurul Fikri)[cite: 8]  
+**Mata Kuliah:** Analisis Perancangan Sistem Informasi (APSI) — Kelompok 1 (STT Terpadu Nurul Fikri)  
 **Anggota Kelompok:**
 - Inayah Safitri (0110125028)
 - Nazla Nabila Hidayat Lubis (0110125152)
 - Agung Kurniawan (0110125049)
-- Khalid Alghifari (0110125004)[cite: 8]
+- Khalid Alghifari (0110125004)
 
 ---
 
-## Fitur Utama
-1. **Catat Penjualan (UC-01):** Pencatatan transaksi penjualan berbasis jumlah porsi dengan kalkulasi total otomatis[cite: 12].
-2. **Catat Metode Pembayaran (UC-02):** Pemisahan metode pembayaran antara **Tunai** dan **QRIS** untuk setiap transaksi[cite: 11, 12].
-3. **Catat Pemasukan & Pengeluaran (UC-03):** Pencatatan pengeluaran operasional manual dan pemasukan tambahan di luar penjualan (pendapatan penjualan otomatis terakumulasi tanpa input ulang)[cite: 6, 9].
-4. **Lihat Rekap Penjualan (UC-04):** Ringkasan total porsi terjual, omzet, serta rincian Tunai vs QRIS[cite: 6, 12].
-5. **Lihat Informasi Pemasukan dan Pengeluaran (UC-05):** Laporan arus kas dan saldo bersih usaha dilengkapi filter periode tanggal[cite: 6, 11].
-6. **Lihat Riwayat Penjualan (UC-06):** Daftar riwayat transaksi penjualan yang telah tersimpan[cite: 11].
+## Fitur Utama & Alur Data (DFD)
+
+Aplikasi menerapkan 3 Data Store DFD secara terpisah di penyimpanan lokal browser (`localStorage`):
+1. **`gultik_penjualans` (D1 — Data Penjualan):** Mencatat `id`, `jumlah_porsi`, `harga_satuan`, `total_harga`, `metode_pembayaran` (`Tunai` / `QRIS`), dan `tanggal_waktu`.
+2. **`gultik_pemasukans` (D2 — Data Pemasukan Non-Penjualan):** Mencatat `id`, `kategori` (`Tambahan Modal`, `Pendapatan Lain-lain`), `nominal`, `keterangan`, dan `tanggal`.
+3. **`gultik_pengeluarans` (D3 — Data Pengeluaran):** Mencatat `id`, `kategori` (`Belanja Bahan`, `Operasional/Gas`, `Lainnya`), `nominal`, `keterangan`, dan `tanggal`.
+
+### 6 Use Case Utama
+1. **Catat Penjualan (AD-01):** Preset cepat 1–5 porsi, tombol `-`/`+`, ubah harga satuan (default Rp 15.000), dan kalkulasi total otomatis.
+2. **Catat Metode Pembayaran (AD-02):** Pilihan kartu besar **TUNAI** atau **QRIS** untuk setiap transaksi.
+3. **Catat Kas Masuk & Keluar (AD-03):** Mencatat pengeluaran operasional dan pemasukan tambahan non-penjualan secara terpisah dengan tombol cepat nominal dan keterangan.
+4. **Rekap Penjualan (AD-04):** Ringkasan total porsi terjual, omzet penjualan, serta pemisahan rincian Tunai vs QRIS.
+5. **Laporan Keuangan Gabungan (AD-05):** Menghitung otomatis `Pendapatan Penjualan (D1) + Pemasukan Lain (D2) - Pengeluaran (D3) = Saldo Bersih Usaha` tanpa *double counting*, lengkap dengan filter periode tanggal.
+6. **Riwayat Penjualan (AD-06):** Daftar transaksi penjualan dengan filter periode & metode, serta modal Bootstrap 5 untuk koreksi (**Ubah**) dan **Hapus**.
+
+### Fitur Tambahan PWA & Cadangan Data
+- **Offline-First & Installable:** Dilengkapi `manifest.json` dan Service Worker (`sw.js`) sehingga dapat diinstal ke layar utama HP Android dan digunakan 100% tanpa kuota internet.
+- **Pengaturan & Cadangan:** Tombol **Muat Data Demo**, **Ekspor Backup (JSON)**, dan **Reset Semua Data**.
 
 ---
 
-## Prasyarat Software di Laptop
-Sebelum menjalankan proyek ini, pastikan perangkat sudah terinstal:
-- **XAMPP** (PHP >= 8.2 dan MariaDB/MySQL)
-- **Composer**
-- **Git**
-- **MySQL Workbench** (atau phpMyAdmin)
+## Struktur Proyek
+
+```text
+warung-gultik/
+├── index.html       # Single Page Application (4 menu utama, sidebar, & modal Edit/Hapus)
+├── css/
+│   └── warung.css   # Styling kontras tinggi & ukuran tombol ramah lansia
+├── js/
+│   └── app.js       # Logika bisnis, CRUD localStorage, filter periode, validasi, & PWA
+├── manifest.json    # Konfigurasi Web App Manifest
+├── sw.js            # Service Worker untuk mode offline
+├── icon.svg         # Ikon aplikasi
+└── README.md        # Dokumentasi proyek
+```
 
 ---
 
-## Panduan Menjalankan Proyek (Dari Awal Buka Laptop)
+## Cara Menjalankan di Lokal & Deploy
 
-### 1. Nyalakan Server Lokal (XAMPP)
-1. Buka aplikasi **XAMPP Control Panel**.
-2. Klik tombol **Start** pada modul **Apache** dan **MySQL** hingga keduanya berwarna hijau.
+### Menjalankan di Laptop (Server Statis)
+Karena aplikasi ini murni statis (tanpa PHP framework atau database server), cukup jalankan salah satu web server statis:
+- **VS Code Live Server:** Klik kanan `index.html` → **Open with Live Server**.
+- **Atau via Terminal (Node / Python / PHP built-in):**
+  ```bash
+  npx serve .
+  # atau: python -m http.server 8000
+  # atau: php -S 127.0.0.1:8000
+  ```
+Lalu buka `http://127.0.0.1:8000` di browser.
 
-### 2. Buat Database Kosong
-1. Buka **MySQL Workbench** (atau buka `http://localhost/phpmyadmin` di browser).
-2. Buat *schema* / database baru dengan nama:
-   ```sql
-   db_gultik_nusantara
-
-   3. Download Proyek dari GitHub (Clone)
-
-    Buka Command Prompt (CMD) atau PowerShell.
-
-    Masuk ke folder htdocs XAMPP:
-    Bash
-
-    cd C:\xampp\htdocs
-
-    Unduh repositori proyek ini (ganti <URL-REPO-GITHUB> dengan link repositori kelompok):
-    Bash
-
-    git clone https://github.com/agungkurniawan261005-ui/apsi-warung-gultik
-
-    Masuk ke folder proyek:
-    Bash
-
-    cd warung-gultik
-
-4. Instal Dependensi & Konfigurasi Environment
-
-Jalankan perintah berikut secara berurutan di terminal:
-
-    Instal paket Laravel (vendor):
-    Bash
-
-    composer install
-
-    Salin file contoh konfigurasi menjadi .env:
-    Bash
-
-    copy .env.example .env
-
-    Generate kunci keamanan aplikasi:
-    Bash
-
-    php artisan key:generate
-
-    Buka file .env menggunakan VS Code / Antigravity IDE / Notepad, lalu sesuaikan bagian database agar terhubung ke MySQL XAMPP:
-    Cuplikan kode
-
-    DB_CONNECTION=mysql
-    DB_HOST=127.0.0.1
-    DB_PORT=3306
-    DB_DATABASE=db_gultik_nusantara
-    DB_USERNAME=root
-    DB_PASSWORD=
-
-    (Simpan file .env dengan menekan Ctrl + S).
-
-5. Buat Tabel Database (Migrasi)
-
-Jalankan perintah migrasi agar tabel penjualans, pemasukans, dan pengeluarans otomatis dibuat di database:
-Bash
-
-php artisan migrate
-
-(Jika tersedia data contoh/seeder, jalankan php artisan migrate --seed).
-6. Jalankan Aplikasi di Browser
-
-    Jalankan server pengembangan Laravel:
-    Bash
-
-    php artisan serve
-
-    Buka browser (Chrome/Edge) dan akses alamat:
-    Plaintext
-
-    [http://127.0.0.1:8000](http://127.0.0.1:8000)
-
-Alur Kolaborasi Git untuk Anggota Kelompok
-
-Setiap kali akan mulai mengerjakan atau mengedit kode baru, biasakan menjalankan langkah berikut agar kode selalu sinkron:
-
-    Ambil pembaruan terbaru dari GitHub sebelum ngoding:
-    Bash
-
-    git pull origin main
-
-    Simpan & unggah perubahan setelah selesai mengedit:
-    Bash
-
-    git add .
-    git commit -m "Deskripsi perubahan yang dikerjakan"
-    git push origin main
+### Deploy Gratis (Vercel / GitHub Pages / Netlify)
+- **Vercel:** Impor repositori GitHub dengan branch `main`, pilih **Framework Preset: Other** (tanpa Build Command, Output Directory `.`), lalu klik **Deploy**.
+- **GitHub Pages:** Masuk ke **Settings → Pages**, pilih source **Deploy from a branch** → branch `main` folder `/ (root)`.
+- **Netlify:** Impor repo atau *drag-and-drop* folder root proyek ke **Netlify Drop**.
