@@ -1,4 +1,4 @@
-const CACHE_NAME = 'warung-gultik-nusantara-v1';
+const CACHE_NAME = 'warung-gultik-nusantara-v2';
 const LOCAL_ASSETS = [
   './',
   './index.html',
@@ -8,9 +8,20 @@ const LOCAL_ASSETS = [
   './icon.svg'
 ];
 
+const CDN_ASSETS = [
+  'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
+  'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+  'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css'
+];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(LOCAL_ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(LOCAL_ASSETS);
+      await Promise.allSettled(
+        CDN_ASSETS.map((url) => cache.add(new Request(url, { mode: 'cors' })))
+      );
+    })
   );
   self.skipWaiting();
 });
